@@ -1,4 +1,4 @@
-name: Build iPhone and Android Listening App
+name: Auto Setup Project & Build APK
 
 on:
   push:
@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write
-  pages: write
 
 jobs:
   build:
@@ -16,564 +15,17 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Generate Complete Project v6
+      - name: Generate Clean Project Files
         run: |
-          if [ ! -f ".project_ready_v6" ]; then
-          rm -rf app settings.gradle build.gradle gradle.properties index.html manifest.json sw.js
+          if [ ! -f ".project_ready_v2" ]; then
+          rm -rf app settings.gradle build.gradle gradle.properties
           mkdir -p app/src/main/java/com/listening/app
           mkdir -p app/src/main/res/layout
           mkdir -p app/src/main/res/values
           mkdir -p app/src/main/res/drawable
 
-          cat << 'EOF' > .project_ready_v6
-          ready_v6
-          EOF
-
-          cat << 'EOF' > README.md
-          # 🎧 Listening
-          **جوړوونکی: لعل الرحمن روحانی منګل**
-
-          - د موبایل مایک په ژوندۍ بڼه بلوتوت او هیډفون ته لېږدول
-          - د لرې واټن غږ کشف او صفا کول (1x - 25x Boost)
-          - د ژوندي غږ ثبتول (Recorder)، اورېدل او شریکول
-          - د آیفون (iPhone) او انډرایډ (Android) دواړو لپاره
-          EOF
-
-          python3 - << 'PYEOF'
-          import struct, zlib
-
-          def make_icon(filename, size):
-              width = height = size
-              raw = bytearray()
-              cx = cy = size / 2.0
-              for y in range(height):
-                  raw.append(0)
-                  for x in range(width):
-                      dx = abs(x - cx)
-                      dy = y - cy
-                      in_mic = (dx <= size * 0.14 and -size * 0.28 <= dy <= size * 0.05) or ((x - cx)**2 + (y - (cy - size*0.28))**2 <= (size*0.14)**2) or ((x - cx)**2 + (y - (cy + size*0.05))**2 <= (size*0.14)**2)
-                      dist_arc = ((x - cx)**2 + (y - (cy + size*0.02))**2) ** 0.5
-                      in_arc = (size * 0.22 <= dist_arc <= size * 0.27) and (y >= cy - size * 0.02)
-                      in_stem = (dx <= size * 0.035 and size * 0.25 <= dy <= size * 0.36)
-                      in_base = (dx <= size * 0.16 and size * 0.34 <= dy <= size * 0.39)
-                      rec_dot = ((x - (cx + size*0.28))**2 + (y - (cy - size*0.28))**2 <= (size*0.07)**2)
-                      if rec_dot:
-                          raw.extend((239, 68, 68, 255))
-                      elif in_mic or in_arc or in_stem or in_base:
-                          raw.extend((56, 189, 248, 255))
-                      else:
-                          raw.extend((15, 23, 42, 255))
-
-              def chunk(tag, data):
-                  return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
-
-              png = b"\x89PNG\r\n\x1a\n"
-              png += chunk(b"IHDR", struct.pack("!IIBBBBB", width, height, 8, 6, 0, 0, 0))
-              png += chunk(b"IDAT", zlib.compress(bytes(raw), 9))
-              png += chunk(b"IEND", b"")
-              with open(filename, "wb") as f:
-                  f.write(png)
-
-          make_icon("apple-touch-icon.png", 180)
-          make_icon("icon-192.png", 192)
-          make_icon("icon-512.png", 512)
-          PYEOF
-
-          cat << 'EOF' > manifest.json
-          {
-            "name": "Listening",
-            "short_name": "Listening",
-            "description": "جوړوونکی: لعل الرحمن روحانی منګل",
-            "start_url": "./index.html",
-            "display": "standalone",
-            "orientation": "portrait",
-            "background_color": "#0F172A",
-            "theme_color": "#0F172A",
-            "icons": [
-              {
-                "src": "icon-192.png",
-                "sizes": "192x192",
-                "type": "image/png"
-              },
-              {
-                "src": "icon-512.png",
-                "sizes": "512x512",
-                "type": "image/png"
-              }
-            ]
-          }
-          EOF
-
-          cat << 'EOF' > sw.js
-          const CACHE_NAME = 'listening-v6';
-          const ASSETS = ['./', './index.html', './manifest.json', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
-          self.addEventListener('install', e => {
-            e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS)));
-            self.skipWaiting();
-          });
-          self.addEventListener('activate', e => {
-            e.waitUntil(
-              caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
-                .then(() => self.clients.claim())
-            );
-          });
-          self.addEventListener('fetch', e => {
-            e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
-          });
-          EOF
-
-          cat << 'EOF' > index.html
-          <!DOCTYPE html>
-          <html lang="ps" dir="rtl">
-          <head>
-              <meta charset="UTF-8">
-              <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-              <title>Listening</title>
-              <meta name="apple-mobile-web-app-capable" content="yes">
-              <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-              <meta name="apple-mobile-web-app-title" content="Listening">
-              <meta name="theme-color" content="#0F172A">
-              <link rel="apple-touch-icon" href="apple-touch-icon.png">
-              <link rel="manifest" href="manifest.json">
-              <style>
-                  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-                  body {
-                      margin: 0;
-                      padding: env(safe-area-inset-top, 20px) 16px env(safe-area-inset-bottom, 28px) 16px;
-                      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-                      background: #0F172A;
-                      color: #F8FAFC;
-                      min-height: 100vh;
-                      display: flex;
-                      flex-direction: column;
-                      align-items: center;
-                  }
-                  .container { width: 100%; max-width: 450px; }
-                  .header { text-align: center; margin: 10px 0 16px 0; }
-                  .header h1 { margin: 0; font-size: 31px; color: #38BDF8; }
-                  .header p { margin: 5px 0 10px 0; font-size: 13.5px; color: #94A3B8; }
-                  .creator-badge {
-                      display: inline-block;
-                      background: #1E293B;
-                      border: 1px solid #FBBF24;
-                      color: #FBBF24;
-                      padding: 7px 16px;
-                      border-radius: 99px;
-                      font-size: 14.5px;
-                      font-weight: bold;
-                  }
-                  .card {
-                      background: #1E293B;
-                      border-radius: 16px;
-                      padding: 15px;
-                      margin-bottom: 14px;
-                  }
-                  .status-badge {
-                      font-size: 14.5px;
-                      font-weight: bold;
-                      text-align: center;
-                      padding: 8px;
-                      border-radius: 10px;
-                      background: #0F172A;
-                      color: #38BDF8;
-                      margin-bottom: 12px;
-                  }
-                  label { display: block; font-size: 14px; color: #CBD5E1; margin-bottom: 8px; font-weight: 600; }
-                  select {
-                      width: 100%;
-                      padding: 11px;
-                      border-radius: 10px;
-                      border: 1px solid #334155;
-                      background: #0F172A;
-                      color: #F8FAFC;
-                      font-size: 14.5px;
-                  }
-                  .meter-bg { width: 100%; height: 15px; background: #0F172A; border-radius: 99px; overflow: hidden; }
-                  .meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #22C55E, #38BDF8, #F59E0B); transition: width 0.06s linear; }
-                  input[type="range"] { width: 100%; height: 8px; accent-color: #38BDF8; margin: 10px 0 14px 0; }
-                  .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; }
-                  .toggle-row span { font-size: 14.5px; color: #F8FAFC; }
-                  input[type="checkbox"] { width: 22px; height: 22px; accent-color: #22C55E; }
-                  .btn-main {
-                      width: 100%; padding: 17px; font-size: 18px; font-weight: bold;
-                      border: none; border-radius: 14px; cursor: pointer;
-                      background: #22C55E; color: #FFFFFF; margin-bottom: 12px;
-                  }
-                  .btn-main.active { background: #EF4444; }
-                  .btn-rec {
-                      width: 100%; padding: 15px; font-size: 16.5px; font-weight: bold;
-                      border: none; border-radius: 12px; cursor: pointer;
-                      background: #EA580C; color: #FFFFFF;
-                  }
-                  .btn-rec.recording { background: #DC2626; }
-                  .rec-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-                  .rec-timer { font-family: monospace; font-size: 16px; font-weight: bold; color: #F87171; background: #0F172A; padding: 4px 10px; border-radius: 8px; }
-                  .rec-list { margin-top: 12px; }
-                  .rec-item { background: #0F172A; border: 1px solid #334155; border-radius: 12px; padding: 10px; margin-bottom: 10px; }
-                  .rec-item-top { display: flex; justify-content: space-between; font-size: 12.5px; color: #CBD5E1; margin-bottom: 8px; }
-                  .rec-item audio { width: 100%; height: 36px; margin-bottom: 8px; }
-                  .rec-actions { display: flex; gap: 8px; }
-                  .btn-small { flex: 1; padding: 8px; font-size: 13px; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; color: #FFFFFF; }
-                  .btn-share { background: #0284C7; }
-                  .btn-dl { background: #475569; }
-                  .btn-del { background: #991B1B; flex: 0.35; }
-                  .btn-darkmode {
-                      width: 100%; padding: 13px; font-size: 14.5px; font-weight: 600;
-                      border: 1px solid #334155; border-radius: 12px;
-                      background: #1E293B; color: #CBD5E1; display: none; margin-bottom: 14px;
-                  }
-                  .install-box {
-                      background: #172554; border: 1px solid #38BDF8; border-radius: 14px;
-                      padding: 14px; margin-top: 8px; font-size: 13.5px; line-height: 1.7; color: #E0F2FE; display: none;
-                  }
-                  .footer-credit { text-align: center; color: #94A3B8; font-size: 13px; margin-top: 12px; }
-                  #blackOverlay {
-                      display: none; position: fixed; inset: 0; background: #000000; z-index: 9999;
-                      justify-content: center; align-items: center; color: #1E293B; font-size: 13px;
-                  }
-              </style>
-          </head>
-          <body>
-              <div id="blackOverlay" onclick="handleOverlayTap()">د سکرین روښانه کولو لپاره دوه ځله ټپ وکړئ</div>
-
-              <div class="container">
-                  <div class="header">
-                      <h1>🎧 Listening</h1>
-                      <p>د موبایل ژوندی مایک بلوتوت ته + غږ ثبتوونکی</p>
-                      <div class="creator-badge">جوړوونکی: لعل الرحمن روحانی منګل</div>
-                  </div>
-
-                  <div class="card">
-                      <div id="statusBadge" class="status-badge">بلوتوت وصل کړئ او پیل کېکاږئ</div>
-                      <label for="micSelect">📱 د مایک انتخاب (د موبایل خپل مایک):</label>
-                      <select id="micSelect">
-                          <option value="">لومړی پیل (START) کېکاږئ...</option>
-                      </select>
-                  </div>
-
-                  <div class="card">
-                      <label>ژوندی غږ کشف (Live Signal):</label>
-                      <div class="meter-bg"><div id="meterFill" class="meter-fill"></div></div>
-                  </div>
-
-                  <div class="card">
-                      <label id="gainLabel" style="color:#38BDF8; font-size:16px;">د لرې غږ پیاوړتیا (Boost): 6x</label>
-                      <input type="range" id="gainSlider" min="1" max="25" value="6">
-                      <div class="toggle-row">
-                          <span>صفا غږ او شور لرې کول (Clear Voice)</span>
-                          <input type="checkbox" id="filterToggle" checked>
-                      </div>
-                  </div>
-
-                  <button id="btnStart" class="btn-main" onclick="toggleListening()">اورېدل پیل کړئ (START)</button>
-                  <button id="btnStealth" class="btn-darkmode" onclick="enableBlackScreen()">🌙 سکرین تور کړئ (پټ حالت)</button>
-
-                  <div class="card">
-                      <div class="rec-header">
-                          <span style="font-weight:bold; font-size:15.5px;">🎙️ غږ ثبتوونکی (Recorder)</span>
-                          <span id="recTimer" class="rec-timer">00:00</span>
-                      </div>
-                      <button id="btnRec" class="btn-rec" onclick="toggleRecording()">🔴 ریکارډ پیل کړئ (REC)</button>
-                      <div id="recList" class="rec-list"></div>
-                  </div>
-
-                  <div id="iosInstallTip" class="install-box">
-                      📲 <b>په آیفون کې د نصبولو طریقه:</b><br>
-                      په سفاري کې لاندې د <b>Share (⬆️)</b> تڼۍ کېکاږئ او بیا <b>Add to Home Screen</b> ووهئ!
-                  </div>
-
-                  <div class="footer-credit">جوړوونکی: لعل الرحمن روحانی منګل</div>
-              </div>
-
-              <script>
-                  if ('serviceWorker' in navigator) {
-                      navigator.serviceWorker.register('sw.js').catch(function() {});
-                  }
-
-                  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-                  var isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
-                  if (isIOS && !isStandalone) document.getElementById('iosInstallTip').style.display = 'block';
-
-                  var audioCtx = null, mediaStream = null, sourceNode = null, hpFilter = null, presenceFilter = null, lpFilter = null, gainNode = null, compressorNode = null, analyserNode = null, recorderNode = null, silentGainNode = null;
-                  var isListening = false, isRecordingAudio = false, recChunks = [], recTotalSamples = 0, recStartTime = 0, recTimerInterval = null, animId = null, silentAudio = null, lastTap = 0;
-
-                  var btnStart = document.getElementById('btnStart');
-                  var btnStealth = document.getElementById('btnStealth');
-                  var btnRec = document.getElementById('btnRec');
-                  var recTimer = document.getElementById('recTimer');
-                  var recList = document.getElementById('recList');
-                  var statusBadge = document.getElementById('statusBadge');
-                  var micSelect = document.getElementById('micSelect');
-                  var gainSlider = document.getElementById('gainSlider');
-                  var gainLabel = document.getElementById('gainLabel');
-                  var filterToggle = document.getElementById('filterToggle');
-                  var meterFill = document.getElementById('meterFill');
-
-                  function openDB() {
-                      return new Promise(function(res, rej) {
-                          var r = indexedDB.open('listening_db', 1);
-                          r.onupgradeneeded = function(e) { e.target.result.createObjectStore('recs', { keyPath: 'id' }); };
-                          r.onsuccess = function(e) { res(e.target.result); };
-                          r.onerror = function(e) { rej(e); };
-                      });
-                  }
-
-                  async function loadRecs() {
-                      try {
-                          var db = await openDB();
-                          var req = db.transaction('recs', 'readonly').objectStore('recs').getAll();
-                          req.onsuccess = function() {
-                              var items = (req.result || []).sort(function(a, b) { return b.id - a.id; });
-                              recList.innerHTML = '';
-                              items.forEach(function(item) {
-                                  var url = URL.createObjectURL(item.blob);
-                                  var div = document.createElement('div');
-                                  div.className = 'rec-item';
-                                  var top = document.createElement('div');
-                                  top.className = 'rec-item-top';
-                                  top.innerHTML = '<span>🎵 ' + item.title + '</span><span>' + item.duration + '</span>';
-
-                                  var audio = document.createElement('audio');
-                                  audio.controls = true;
-                                  audio.playsInline = true;
-                                  audio.src = url;
-
-                                  var acts = document.createElement('div');
-                                  acts.className = 'rec-actions';
-
-                                  var bShare = document.createElement('button');
-                                  bShare.className = 'btn-small btn-share';
-                                  bShare.textContent = '📤 شریکول';
-                                  bShare.onclick = async function() {
-                                      var f = new File([item.blob], item.filename, { type: 'audio/wav' });
-                                      if (navigator.canShare && navigator.canShare({ files: [f] })) {
-                                          try { await navigator.share({ files: [f], title: item.filename }); return; } catch (e) {}
-                                      }
-                                      var a = document.createElement('a'); a.href = url; a.download = item.filename; a.click();
-                                  };
-
-                                  var bDl = document.createElement('button');
-                                  bDl.className = 'btn-small btn-dl';
-                                  bDl.textContent = '⬇️ ډاونلوډ';
-                                  bDl.onclick = function() {
-                                      var a = document.createElement('a'); a.href = url; a.download = item.filename; a.click();
-                                  };
-
-                                  var bDel = document.createElement('button');
-                                  bDel.className = 'btn-small btn-del';
-                                  bDel.textContent = '🗑️';
-                                  bDel.onclick = async function() {
-                                      var d = await openDB();
-                                      d.transaction('recs', 'readwrite').objectStore('recs').delete(item.id);
-                                      setTimeout(loadRecs, 150);
-                                  };
-
-                                  acts.appendChild(bShare);
-                                  acts.appendChild(bDl);
-                                  acts.appendChild(bDel);
-                                  div.appendChild(top);
-                                  div.appendChild(audio);
-                                  div.appendChild(acts);
-                                  recList.appendChild(div);
-                              });
-                          };
-                      } catch (e) {}
-                  }
-                  loadRecs();
-
-                  gainSlider.oninput = function() {
-                      var v = parseFloat(gainSlider.value);
-                      gainLabel.textContent = 'د لرې غږ پیاوړتیا (Boost): ' + v + 'x';
-                      if (gainNode && audioCtx) gainNode.gain.setTargetAtTime(v, audioCtx.currentTime, 0.03);
-                  };
-                  filterToggle.onchange = function() { connectNodes(); };
-                  micSelect.onchange = function() { if (isListening && micSelect.value) startDevice(micSelect.value); };
-
-                  function connectNodes() {
-                      if (!sourceNode || !audioCtx) return;
-                      [sourceNode, hpFilter, presenceFilter, lpFilter, gainNode, compressorNode, recorderNode, silentGainNode].forEach(function(n) {
-                          try { n.disconnect(); } catch (e) {}
-                      });
-                      if (filterToggle.checked) {
-                          sourceNode.connect(hpFilter);
-                          hpFilter.connect(presenceFilter);
-                          presenceFilter.connect(lpFilter);
-                          lpFilter.connect(gainNode);
-                      } else {
-                          sourceNode.connect(gainNode);
-                      }
-                      gainNode.connect(compressorNode);
-                      compressorNode.connect(analyserNode);
-                      compressorNode.connect(audioCtx.destination);
-                      compressorNode.connect(recorderNode);
-                      recorderNode.connect(silentGainNode);
-                      silentGainNode.connect(audioCtx.destination);
-                  }
-
-                  async function loadMics() {
-                      var devs = await navigator.mediaDevices.enumerateDevices();
-                      var mics = devs.filter(function(d) { return d.kind === 'audioinput'; });
-                      micSelect.innerHTML = '';
-                      var builtIn = '';
-                      mics.forEach(function(m, i) {
-                          var o = document.createElement('option');
-                          o.value = m.deviceId;
-                          o.textContent = m.label || ('Mic ' + (i + 1));
-                          micSelect.appendChild(o);
-                          var l = (m.label || '').toLowerCase();
-                          if ((l.indexOf('iphone') !== -1 || l.indexOf('built-in') !== -1 || l.indexOf('bottom') !== -1) && l.indexOf('airpods') === -1 && l.indexOf('bluetooth') === -1 && !builtIn) {
-                              builtIn = m.deviceId;
-                          }
-                      });
-                      return builtIn;
-                  }
-
-                  async function startDevice(devId) {
-                      if (mediaStream) mediaStream.getTracks().forEach(function(t) { t.stop(); });
-                      var cons = { echoCancellation: false, noiseSuppression: true, autoGainControl: true };
-                      if (devId) cons.deviceId = { exact: devId };
-                      mediaStream = await navigator.mediaDevices.getUserMedia({ audio: cons });
-
-                      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
-                      if (audioCtx.state === 'suspended') await audioCtx.resume();
-
-                      hpFilter = audioCtx.createBiquadFilter(); hpFilter.type = 'highpass'; hpFilter.frequency.value = 135;
-                      presenceFilter = audioCtx.createBiquadFilter(); presenceFilter.type = 'peaking'; presenceFilter.frequency.value = 2800; presenceFilter.gain.value = 7;
-                      lpFilter = audioCtx.createBiquadFilter(); lpFilter.type = 'lowpass'; lpFilter.frequency.value = 7200;
-                      gainNode = audioCtx.createGain(); gainNode.gain.value = parseFloat(gainSlider.value);
-                      compressorNode = audioCtx.createDynamicsCompressor(); compressorNode.threshold.value = -14; compressorNode.ratio.value = 12;
-                      analyserNode = audioCtx.createAnalyser(); analyserNode.fftSize = 256;
-
-                      recorderNode = audioCtx.createScriptProcessor(4096, 1, 1);
-                      recorderNode.onaudioprocess = function(e) {
-                          if (!isRecordingAudio) return;
-                          var inp = e.inputBuffer.getChannelData(0);
-                          var pcm = new Int16Array(inp.length);
-                          for (var i = 0; i < inp.length; i++) {
-                              var s = Math.max(-1, Math.min(1, inp[i]));
-                              pcm[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
-                          }
-                          recChunks.push(pcm);
-                          recTotalSamples += pcm.length;
-                      };
-                      silentGainNode = audioCtx.createGain(); silentGainNode.gain.value = 0;
-
-                      sourceNode = audioCtx.createMediaStreamSource(mediaStream);
-                      connectNodes();
-
-                      var tr = mediaStream.getAudioTracks()[0];
-                      if (tr) {
-                          var st = tr.getSettings();
-                          if (st && st.deviceId) micSelect.value = st.deviceId;
-                          statusBadge.textContent = '✅ فعال مایک: ' + (tr.label || 'Active');
-                          statusBadge.style.color = '#4ADE80';
-                      }
-                  }
-
-                  async function toggleListening() {
-                      if (isListening) {
-                          if (isRecordingAudio) await stopRec();
-                          isListening = false;
-                          if (animId) cancelAnimationFrame(animId);
-                          if (mediaStream) mediaStream.getTracks().forEach(function(t) { t.stop(); });
-                          meterFill.style.width = '0%';
-                          btnStart.textContent = 'اورېدل پیل کړئ (START)';
-                          btnStart.classList.remove('active');
-                          btnStealth.style.display = 'none';
-                          statusBadge.textContent = 'اورېدنه ودرول شوه';
-                          return;
-                      }
-                      await startFlow();
-                  }
-
-                  async function startFlow() {
-                      try {
-                          if (navigator.audioSession) navigator.audioSession.type = 'play-and-record';
-                          if (!silentAudio) {
-                              silentAudio = new Audio("data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA");
-                              silentAudio.loop = true; silentAudio.play().catch(function() {});
-                          }
-                          await startDevice(null);
-                          var builtIn = await loadMics();
-                          var tr = mediaStream.getAudioTracks()[0];
-                          var cur = tr && tr.getSettings() ? tr.getSettings().deviceId : '';
-                          if (builtIn && cur !== builtIn) await startDevice(builtIn);
-
-                          isListening = true;
-                          btnStart.textContent = 'اورېدل ودروئ (STOP)';
-                          btnStart.classList.add('active');
-                          btnStealth.style.display = 'block';
-                          drawMeter();
-                          return true;
-                      } catch (e) {
-                          alert('د مایک اجازه ورکړئ (Allow Microphone)!');
-                          return false;
-                      }
-                  }
-
-                  async function toggleRecording() {
-                      if (isRecordingAudio) { await stopRec(); return; }
-                      if (!isListening) { var ok = await startFlow(); if (!ok) return; }
-                      recChunks = []; recTotalSamples = 0; recStartTime = Date.now(); isRecordingAudio = true;
-                      btnRec.textContent = '⏹️ ریکارډ ودروئ او خوندي کړئ';
-                      btnRec.classList.add('recording');
-                      recTimerInterval = setInterval(function() {
-                          var sec = Math.floor((Date.now() - recStartTime) / 1000);
-                          recTimer.textContent = String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
-                      }, 500);
-                  }
-
-                  async function stopRec() {
-                      isRecordingAudio = false;
-                      clearInterval(recTimerInterval);
-                      var dur = recTimer.textContent;
-                      btnRec.textContent = '🔴 ریکارډ پیل کړئ (REC)';
-                      btnRec.classList.remove('recording');
-                      recTimer.textContent = '00:00';
-                      if (!recTotalSamples || !audioCtx) return;
-
-                      var sr = audioCtx.sampleRate;
-                      var buf = new ArrayBuffer(44 + recTotalSamples * 2);
-                      var v = new DataView(buf);
-                      var ws = function(o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-                      ws(0, 'RIFF'); v.setUint32(4, 36 + recTotalSamples * 2, true); ws(8, 'WAVE'); ws(12, 'fmt ');
-                      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-                      v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
-                      ws(36, 'data'); v.setUint32(40, recTotalSamples * 2, true);
-                      var off = 44;
-                      recChunks.forEach(function(ch) { for (var i = 0; i < ch.length; i++, off += 2) v.setInt16(off, ch[i], true); });
-
-                      var blob = new Blob([buf], { type: 'audio/wav' });
-                      var db = await openDB();
-                      db.transaction('recs', 'readwrite').objectStore('recs').put({
-                          id: Date.now(),
-                          title: new Date().toLocaleTimeString(),
-                          filename: 'Listening_' + Date.now() + '.wav',
-                          duration: dur,
-                          blob: blob
-                      });
-                      setTimeout(loadRecs, 150);
-                  }
-
-                  function drawMeter() {
-                      if (!isListening || !analyserNode) return;
-                      var d = new Uint8Array(analyserNode.frequencyBinCount);
-                      analyserNode.getByteTimeDomainData(d);
-                      var m = 0;
-                      for (var i = 0; i < d.length; i++) { var v = Math.abs(d[i] - 128); if (v > m) m = v; }
-                      meterFill.style.width = Math.min(100, Math.round((m / 128) * 140)) + '%';
-                      animId = requestAnimationFrame(drawMeter);
-                  }
-
-                  function enableBlackScreen() { document.getElementById('blackOverlay').style.display = 'flex'; }
-                  function handleOverlayTap() {
-                      var n = Date.now();
-                      if (n - lastTap < 400) document.getElementById('blackOverlay').style.display = 'none';
-                      lastTap = n;
-                  }
-              </script>
-          </body>
-          </html>
+          cat << 'EOF' > .project_ready_v2
+          ready
           EOF
 
           cat << 'EOF' > settings.gradle
@@ -629,8 +81,8 @@ jobs:
                   applicationId "com.listening.app"
                   minSdk 24
                   targetSdk 34
-                  versionCode 4
-                  versionName "4.0"
+                  versionCode 1
+                  versionName "1.0"
               }
 
               buildTypes {
@@ -682,12 +134,6 @@ jobs:
                       android:name=".AudioService"
                       android:exported="false"
                       android:foregroundServiceType="microphone" />
-
-                  <provider
-                      android:name=".WavContentProvider"
-                      android:authorities="com.listening.app.provider"
-                      android:exported="false"
-                      android:grantUriPermissions="true" />
               </application>
 
           </manifest>
@@ -725,63 +171,49 @@ jobs:
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
                   android:orientation="vertical"
-                  android:padding="20dp"
+                  android:padding="24dp"
                   android:gravity="center_horizontal">
 
                   <TextView
                       android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
                       android:text="Listening"
-                      android:textSize="31sp"
+                      android:textSize="32sp"
                       android:textStyle="bold"
                       android:textColor="#38BDF8"
-                      android:layout_marginTop="6dp" />
+                      android:layout_marginTop="12dp" />
 
                   <TextView
                       android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
-                      android:text="د موبایل ژوندی مایک بلوتوت ته + غږ ثبتوونکی"
-                      android:textSize="13.5sp"
+                      android:text="د موبایل مایک په ژوندۍ بڼه بلوتوت او هیډفون ته"
+                      android:textSize="14sp"
                       android:textColor="#94A3B8"
-                      android:layout_marginBottom="8dp" />
-
-                  <TextView
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:text="جوړوونکی: لعل الرحمن روحانی منګل"
-                      android:textSize="15sp"
-                      android:textStyle="bold"
-                      android:textColor="#FBBF24"
-                      android:background="#1E293B"
-                      android:paddingLeft="18dp"
-                      android:paddingRight="18dp"
-                      android:paddingTop="7dp"
-                      android:paddingBottom="7dp"
-                      android:layout_marginBottom="16dp" />
+                      android:layout_marginBottom="24dp" />
 
                   <LinearLayout
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
                       android:orientation="vertical"
                       android:background="#1E293B"
-                      android:padding="16dp"
-                      android:layout_marginBottom="14dp">
+                      android:padding="18dp"
+                      android:layout_marginBottom="20dp">
 
                       <TextView
                           android:id="@+id/tvBtStatus"
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
                           android:text="بلوتوت کتل کېږي..."
-                          android:textSize="15.5sp"
+                          android:textSize="16sp"
                           android:textStyle="bold"
                           android:textColor="#F8FAFC"
                           android:gravity="center"
-                          android:layout_marginBottom="10dp" />
+                          android:layout_marginBottom="12dp" />
 
                       <Button
                           android:id="@+id/btnBtSettings"
                           android:layout_width="match_parent"
-                          android:layout_height="46dp"
+                          android:layout_height="48dp"
                           android:text="بلوتوت وصل کړئ (Bluetooth)"
                           android:backgroundTint="#334155"
                           android:textColor="#FFFFFF" />
@@ -792,8 +224,8 @@ jobs:
                       android:layout_height="wrap_content"
                       android:orientation="vertical"
                       android:background="#1E293B"
-                      android:padding="16dp"
-                      android:layout_marginBottom="14dp">
+                      android:padding="18dp"
+                      android:layout_marginBottom="20dp">
 
                       <TextView
                           android:layout_width="match_parent"
@@ -818,8 +250,8 @@ jobs:
                       android:layout_height="wrap_content"
                       android:orientation="vertical"
                       android:background="#1E293B"
-                      android:padding="16dp"
-                      android:layout_marginBottom="16dp">
+                      android:padding="18dp"
+                      android:layout_marginBottom="24dp">
 
                       <TextView
                           android:id="@+id/tvGainLabel"
@@ -835,9 +267,9 @@ jobs:
                           android:id="@+id/seekGain"
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
-                          android:max="24"
+                          android:max="19"
                           android:progress="5"
-                          android:layout_marginBottom="14dp" />
+                          android:layout_marginBottom="18dp" />
 
                       <Switch
                           android:id="@+id/switchFilter"
@@ -846,129 +278,31 @@ jobs:
                           android:checked="true"
                           android:text="صفا غږ او شور لرې کول (Clear Voice)"
                           android:textColor="#F8FAFC"
-                          android:textSize="14.5sp" />
+                          android:textSize="15sp" />
                   </LinearLayout>
 
                   <Button
                       android:id="@+id/btnToggle"
                       android:layout_width="match_parent"
-                      android:layout_height="60dp"
+                      android:layout_height="64dp"
                       android:text="اورېدل پیل کړئ (START)"
-                      android:textSize="17.5sp"
+                      android:textSize="18sp"
                       android:textStyle="bold"
                       android:backgroundTint="#22C55E"
-                      android:textColor="#FFFFFF"
-                      android:layout_marginBottom="14dp" />
-
-                  <LinearLayout
-                      android:layout_width="match_parent"
-                      android:layout_height="wrap_content"
-                      android:orientation="vertical"
-                      android:background="#1E293B"
-                      android:padding="16dp"
-                      android:layout_marginBottom="14dp">
-
-                      <TextView
-                          android:id="@+id/tvRecTimer"
-                          android:layout_width="match_parent"
-                          android:layout_height="wrap_content"
-                          android:text="🎙️ غږ ثبتوونکی (Recorder) - 00:00"
-                          android:textColor="#F8FAFC"
-                          android:textSize="15.5sp"
-                          android:textStyle="bold"
-                          android:layout_marginBottom="10dp" />
-
-                      <Button
-                          android:id="@+id/btnRecord"
-                          android:layout_width="match_parent"
-                          android:layout_height="54dp"
-                          android:text="🔴 ریکارډ پیل کړئ (REC)"
-                          android:textSize="16sp"
-                          android:textStyle="bold"
-                          android:backgroundTint="#EA580C"
-                          android:textColor="#FFFFFF" />
-
-                      <LinearLayout
-                          android:id="@+id/recordingsContainer"
-                          android:layout_width="match_parent"
-                          android:layout_height="wrap_content"
-                          android:orientation="vertical"
-                          android:layout_marginTop="12dp" />
-                  </LinearLayout>
+                      android:textColor="#FFFFFF" />
 
                   <TextView
                       android:id="@+id/tvStatusInfo"
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:text="ثبت شوي غږونه په Downloads/Listening کې هم خوندي کېږي."
+                      android:text="جوړوونکی:  لعل الرحمن روحانی منګل"
                       android:textColor="#94A3B8"
-                      android:textSize="12.5sp"
-                      android:gravity="center"
-                      android:layout_marginTop="4dp" />
-
-                  <TextView
-                      android:layout_width="match_parent"
-                      android:layout_height="wrap_content"
-                      android:text="جوړوونکی: لعل الرحمن روحانی منګل"
-                      android:textColor="#64748B"
                       android:textSize="13sp"
                       android:gravity="center"
-                      android:layout_marginTop="10dp" />
+                      android:layout_marginTop="16dp" />
 
               </LinearLayout>
           </ScrollView>
-          EOF
-
-          cat << 'EOF' > app/src/main/java/com/listening/app/WavContentProvider.java
-          package com.listening.app;
-
-          import android.content.ContentProvider;
-          import android.content.ContentValues;
-          import android.database.Cursor;
-          import android.database.MatrixCursor;
-          import android.net.Uri;
-          import android.os.ParcelFileDescriptor;
-          import android.provider.OpenableColumns;
-          import java.io.File;
-          import java.io.FileNotFoundException;
-
-          public class WavContentProvider extends ContentProvider {
-
-              @Override
-              public boolean onCreate() {
-                  return true;
-              }
-
-              private File resolveFile(Uri uri) {
-                  if (getContext() == null || uri.getLastPathSegment() == null) return null;
-                  return new File(AudioService.getRecordingsDir(getContext()), uri.getLastPathSegment());
-              }
-
-              @Override
-              public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
-                  File file = resolveFile(uri);
-                  if (file == null || !file.exists()) return null;
-                  MatrixCursor cursor = new MatrixCursor(new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE}, 1);
-                  cursor.addRow(new Object[]{file.getName(), file.length()});
-                  return cursor;
-              }
-
-              @Override
-              public String getType(Uri uri) {
-                  return "audio/wav";
-              }
-
-              @Override
-              public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-                  File file = resolveFile(uri);
-                  if (file == null || !file.exists()) throw new FileNotFoundException("Not found");
-                  return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
-              }
-
-              @Override public Uri insert(Uri uri, ContentValues values) { return null; }
-              @Override public int delete(Uri uri, String selection, String[] selectionArgs) { return 0; }
-              @Override public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs) { return 0; }
-          }
           EOF
 
           cat << 'EOF' > app/src/main/java/com/listening/app/AudioService.java
@@ -979,7 +313,6 @@ jobs:
           import android.app.NotificationManager;
           import android.app.PendingIntent;
           import android.app.Service;
-          import android.content.ContentValues;
           import android.content.Context;
           import android.content.Intent;
           import android.content.pm.ServiceInfo;
@@ -992,21 +325,9 @@ jobs:
           import android.media.MediaRecorder;
           import android.media.audiofx.AcousticEchoCanceler;
           import android.media.audiofx.NoiseSuppressor;
-          import android.net.Uri;
           import android.os.Build;
-          import android.os.Environment;
           import android.os.IBinder;
           import android.os.PowerManager;
-          import android.provider.MediaStore;
-          import java.io.File;
-          import java.io.FileInputStream;
-          import java.io.IOException;
-          import java.io.InputStream;
-          import java.io.OutputStream;
-          import java.io.RandomAccessFile;
-          import java.text.SimpleDateFormat;
-          import java.util.Date;
-          import java.util.Locale;
 
           public class AudioService extends Service {
 
@@ -1019,113 +340,13 @@ jobs:
               public static volatile boolean clearVoiceFilter = true;
               public static volatile LevelListener levelListener = null;
 
-              private static final Object recLock = new Object();
-              public static volatile boolean isRecording = false;
-              public static volatile long recordStartMillis = 0L;
-              private static RandomAccessFile activeWav = null;
-              private static int activeWavBytes = 0;
-              private static File activeWavFile = null;
-
               private PowerManager.WakeLock wakeLock;
               private Thread audioThread;
 
-              public static File getRecordingsDir(Context ctx) {
-                  File dir = new File(ctx.getExternalFilesDir(null), "Recordings");
-                  if (!dir.exists()) dir.mkdirs();
-                  return dir;
-              }
-
-              public static boolean startWavRecording(Context ctx) {
-                  synchronized (recLock) {
-                      if (isRecording) return true;
-                      try {
-                          String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
-                          File outFile = new File(getRecordingsDir(ctx), "Listening_" + stamp + ".wav");
-                          RandomAccessFile raf = new RandomAccessFile(outFile, "rw");
-                          raf.write(new byte[44]);
-                          activeWavFile = outFile;
-                          activeWav = raf;
-                          activeWavBytes = 0;
-                          recordStartMillis = System.currentTimeMillis();
-                          isRecording = true;
-                          return true;
-                      } catch (Exception e) {
-                          isRecording = false;
-                          return false;
-                      }
-                  }
-              }
-
-              public static File stopWavRecording(Context ctx) {
-                  File finished = null;
-                  synchronized (recLock) {
-                      if (!isRecording || activeWav == null) return null;
-                      isRecording = false;
-                      try {
-                          writeWavHeader(activeWav, activeWavBytes, 44100, 1, 16);
-                          activeWav.close();
-                          finished = activeWavFile;
-                      } catch (Exception ignored) {
-                      } finally {
-                          activeWav = null;
-                          activeWavFile = null;
-                          activeWavBytes = 0;
-                      }
-                  }
-                  if (finished != null && finished.exists() && ctx != null) {
-                      saveToDownloads(ctx, finished);
-                  }
-                  return finished;
-              }
-
-              public static Uri saveToDownloads(Context ctx, File srcFile) {
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                      try {
-                          ContentValues values = new ContentValues();
-                          values.put(MediaStore.MediaColumns.DISPLAY_NAME, srcFile.getName());
-                          values.put(MediaStore.MediaColumns.MIME_TYPE, "audio/wav");
-                          values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Listening");
-                          Uri uri = ctx.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                          if (uri != null) {
-                              try (InputStream in = new FileInputStream(srcFile);
-                                   OutputStream out = ctx.getContentResolver().openOutputStream(uri)) {
-                                  if (out != null) {
-                                      byte[] buf = new byte[8192];
-                                      int len;
-                                      while ((len = in.read(buf)) > 0) out.write(buf, 0, len);
-                                  }
-                              }
-                              return uri;
-                          }
-                      } catch (Exception ignored) {}
-                  }
+              @Override
+              public IBinder onBind(Intent intent) {
                   return null;
               }
-
-              private static void writeWavHeader(RandomAccessFile out, int totalAudioLen, int sampleRate, int channels, int bitsPerSample) throws IOException {
-                  int totalDataLen = totalAudioLen + 36;
-                  int byteRate = sampleRate * channels * bitsPerSample / 8;
-                  byte[] h = new byte[44];
-                  h[0] = 'R'; h[1] = 'I'; h[2] = 'F'; h[3] = 'F';
-                  h[4] = (byte) (totalDataLen & 0xff); h[5] = (byte) ((totalDataLen >> 8) & 0xff);
-                  h[6] = (byte) ((totalDataLen >> 16) & 0xff); h[7] = (byte) ((totalDataLen >> 24) & 0xff);
-                  h[8] = 'W'; h[9] = 'A'; h[10] = 'V'; h[11] = 'E';
-                  h[12] = 'f'; h[13] = 'm'; h[14] = 't'; h[15] = ' ';
-                  h[16] = 16; h[20] = 1; h[22] = (byte) channels;
-                  h[24] = (byte) (sampleRate & 0xff); h[25] = (byte) ((sampleRate >> 8) & 0xff);
-                  h[26] = (byte) ((sampleRate >> 16) & 0xff); h[27] = (byte) ((sampleRate >> 24) & 0xff);
-                  h[28] = (byte) (byteRate & 0xff); h[29] = (byte) ((byteRate >> 8) & 0xff);
-                  h[30] = (byte) ((byteRate >> 16) & 0xff); h[31] = (byte) ((byteRate >> 24) & 0xff);
-                  h[32] = (byte) (channels * bitsPerSample / 8); h[34] = (byte) bitsPerSample;
-                  h[36] = 'd'; h[37] = 'a'; h[38] = 't'; h[39] = 'a';
-                  h[40] = (byte) (totalAudioLen & 0xff); h[41] = (byte) ((totalAudioLen >> 8) & 0xff);
-                  h[42] = (byte) ((totalAudioLen >> 16) & 0xff); h[43] = (byte) ((totalAudioLen >> 24) & 0xff);
-                  out.seek(0);
-                  out.write(h, 0, 44);
-              }
-
-              @Override
-              public IBinder onBind(Intent intent) { return null; }
 
               @Override
               public int onStartCommand(Intent intent, int flags, int startId) {
@@ -1135,15 +356,14 @@ jobs:
                   } else {
                       startForeground(101, notification);
                   }
-                  PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-                  if (pm != null && (wakeLock == null || !wakeLock.isHeld())) {
-                      wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Listening::MicWakeLock");
-                      wakeLock.acquire(4 * 60 * 60 * 1000L);
-                  }
+
+                  acquireWakeLock();
+
                   if (!isRunning) {
                       isRunning = true;
                       startAudioStream();
                   }
+
                   return START_STICKY;
               }
 
@@ -1151,22 +371,40 @@ jobs:
               private void startAudioStream() {
                   audioThread = new Thread(() -> {
                       int sampleRate = 44100;
-                      int recBuf = AudioRecord.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-                      int trackBuf = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
+                      int recBuf = AudioRecord.getMinBufferSize(
+                              sampleRate,
+                              AudioFormat.CHANNEL_IN_MONO,
+                              AudioFormat.ENCODING_PCM_16BIT
+                      );
+                      int trackBuf = AudioTrack.getMinBufferSize(
+                              sampleRate,
+                              AudioFormat.CHANNEL_OUT_MONO,
+                              AudioFormat.ENCODING_PCM_16BIT
+                      );
                       int bufferSize = Math.max(Math.max(recBuf, trackBuf), 2048);
 
                       AudioRecord audioRecord = null;
                       AudioTrack audioTrack = null;
-                      NoiseSuppressor ns = null;
-                      AcousticEchoCanceler aec = null;
+                      NoiseSuppressor noiseSuppressor = null;
+                      AcousticEchoCanceler echoCanceler = null;
 
                       try {
-                          AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-                          if (am != null) am.setMode(AudioManager.MODE_NORMAL);
+                          AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                          if (audioManager != null) {
+                              audioManager.setMode(AudioManager.MODE_NORMAL);
+                          }
 
-                          audioRecord = new AudioRecord(MediaRecorder.AudioSource.MIC, sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufferSize);
-                          if (am != null) {
-                              for (AudioDeviceInfo dev : am.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
+                          audioRecord = new AudioRecord(
+                                  MediaRecorder.AudioSource.MIC,
+                                  sampleRate,
+                                  AudioFormat.CHANNEL_IN_MONO,
+                                  AudioFormat.ENCODING_PCM_16BIT,
+                                  bufferSize
+                          );
+
+                          if (audioManager != null) {
+                              AudioDeviceInfo[] inputs = audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS);
+                              for (AudioDeviceInfo dev : inputs) {
                                   if (dev.getType() == AudioDeviceInfo.TYPE_BUILTIN_MIC) {
                                       audioRecord.setPreferredDevice(dev);
                                       break;
@@ -1175,24 +413,43 @@ jobs:
                           }
 
                           try {
-                              if (NoiseSuppressor.isAvailable()) { ns = NoiseSuppressor.create(audioRecord.getAudioSessionId()); if (ns != null) ns.setEnabled(true); }
-                              if (AcousticEchoCanceler.isAvailable()) { aec = AcousticEchoCanceler.create(audioRecord.getAudioSessionId()); if (aec != null) aec.setEnabled(true); }
+                              if (NoiseSuppressor.isAvailable()) {
+                                  noiseSuppressor = NoiseSuppressor.create(audioRecord.getAudioSessionId());
+                                  if (noiseSuppressor != null) noiseSuppressor.setEnabled(true);
+                              }
+                              if (AcousticEchoCanceler.isAvailable()) {
+                                  echoCanceler = AcousticEchoCanceler.create(audioRecord.getAudioSessionId());
+                                  if (echoCanceler != null) echoCanceler.setEnabled(true);
+                              }
                           } catch (Exception ignored) {}
 
-                          AudioTrack.Builder tb = new AudioTrack.Builder()
-                                  .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                                  .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(sampleRate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                          AudioTrack.Builder trackBuilder = new AudioTrack.Builder()
+                                  .setAudioAttributes(new AudioAttributes.Builder()
+                                          .setUsage(AudioAttributes.USAGE_MEDIA)
+                                          .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                                          .build())
+                                  .setAudioFormat(new AudioFormat.Builder()
+                                          .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                                          .setSampleRate(sampleRate)
+                                          .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                                          .build())
                                   .setBufferSizeInBytes(bufferSize)
                                   .setTransferMode(AudioTrack.MODE_STREAM);
-                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) tb.setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY);
 
-                          audioTrack = tb.build();
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                              trackBuilder.setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY);
+                          }
+
+                          audioTrack = trackBuilder.build();
                           audioRecord.startRecording();
                           audioTrack.play();
 
                           short[] buffer = new short[bufferSize / 2];
-                          byte[] pcmBytes = new byte[buffer.length * 2];
-                          float hpPrevIn = 0f, hpPrevOut = 0f, lpPrevOut = 0f;
+                          float hpPrevIn = 0f;
+                          float hpPrevOut = 0f;
+                          float lpPrevOut = 0f;
+                          float hpAlpha = 0.985f;
+                          float lpAlpha = 0.65f;
 
                           while (isRunning) {
                               int readCount = audioRecord.read(buffer, 0, buffer.length);
@@ -1203,48 +460,57 @@ jobs:
 
                                   for (int i = 0; i < readCount; i++) {
                                       float sample = buffer[i];
+
                                       if (filterOn) {
-                                          float hpOut = 0.985f * (hpPrevOut + sample - hpPrevIn);
-                                          hpPrevIn = sample; hpPrevOut = hpOut;
-                                          lpPrevOut = lpPrevOut + 0.65f * (hpOut - lpPrevOut);
-                                          sample = lpPrevOut;
+                                          float hpOut = hpAlpha * (hpPrevOut + sample - hpPrevIn);
+                                          hpPrevIn = sample;
+                                          hpPrevOut = hpOut;
+
+                                          float lpOut = lpPrevOut + lpAlpha * (hpOut - lpPrevOut);
+                                          lpPrevOut = lpOut;
+                                          sample = lpOut;
                                       }
+
                                       float boosted = sample * gain;
-                                      if (boosted > 22000f) boosted = 22000f + (boosted - 22000f) * 0.18f;
-                                      else if (boosted < -22000f) boosted = -22000f + (boosted + 22000f) * 0.18f;
+
+                                      if (boosted > 22000f) {
+                                          boosted = 22000f + (boosted - 22000f) * 0.18f;
+                                      } else if (boosted < -22000f) {
+                                          boosted = -22000f + (boosted + 22000f) * 0.18f;
+                                      }
 
                                       int clamped = Math.max(-32768, Math.min(32767, (int) boosted));
                                       buffer[i] = (short) clamped;
+
                                       int absVal = Math.abs(clamped);
                                       if (absVal > maxPeak) maxPeak = absVal;
                                   }
 
                                   audioTrack.write(buffer, 0, readCount);
-
-                                  if (isRecording) {
-                                      for (int j = 0; j < readCount; j++) {
-                                          short s = buffer[j];
-                                          pcmBytes[j * 2] = (byte) (s & 0xff);
-                                          pcmBytes[j * 2 + 1] = (byte) ((s >> 8) & 0xff);
-                                      }
-                                      synchronized (recLock) {
-                                          if (isRecording && activeWav != null) {
-                                              try { activeWav.write(pcmBytes, 0, readCount * 2); activeWavBytes += readCount * 2; } catch (Exception ignored) {}
-                                          }
-                                      }
+                                  int level = Math.max(0, Math.min(100, (int) ((maxPeak / 32767f) * 100)));
+                                  LevelListener listener = levelListener;
+                                  if (listener != null) {
+                                      listener.onLevel(level);
                                   }
-
-                                  LevelListener l = levelListener;
-                                  if (l != null) l.onLevel(Math.max(0, Math.min(100, (int) ((maxPeak / 32767f) * 100))));
                               }
                           }
                       } catch (Exception e) {
                           isRunning = false;
                       } finally {
-                          try { if (ns != null) ns.release(); } catch (Exception ignored) {}
-                          try { if (aec != null) aec.release(); } catch (Exception ignored) {}
-                          try { if (audioRecord != null) { audioRecord.stop(); audioRecord.release(); } } catch (Exception ignored) {}
-                          try { if (audioTrack != null) { audioTrack.stop(); audioTrack.release(); } } catch (Exception ignored) {}
+                          try { if (noiseSuppressor != null) noiseSuppressor.release(); } catch (Exception ignored) {}
+                          try { if (echoCanceler != null) echoCanceler.release(); } catch (Exception ignored) {}
+                          try {
+                              if (audioRecord != null) {
+                                  audioRecord.stop();
+                                  audioRecord.release();
+                              }
+                          } catch (Exception ignored) {}
+                          try {
+                              if (audioTrack != null) {
+                                  audioTrack.stop();
+                                  audioTrack.release();
+                              }
+                          } catch (Exception ignored) {}
                       }
                   });
                   audioThread.setPriority(Thread.MAX_PRIORITY);
@@ -1253,30 +519,53 @@ jobs:
 
               @SuppressWarnings("deprecation")
               private Notification createNotification() {
-                  String cid = "listening_live_channel";
-                  Notification.Builder b;
+                  String channelId = "listening_live_channel";
+                  Notification.Builder builder;
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                      NotificationChannel ch = new NotificationChannel(cid, "Listening Live Audio", NotificationManager.IMPORTANCE_LOW);
+                      NotificationChannel channel = new NotificationChannel(
+                              channelId,
+                              "Listening Live Audio",
+                              NotificationManager.IMPORTANCE_LOW
+                      );
                       NotificationManager nm = getSystemService(NotificationManager.class);
-                      if (nm != null) nm.createNotificationChannel(ch);
-                      b = new Notification.Builder(this, cid);
+                      if (nm != null) nm.createNotificationChannel(channel);
+                      builder = new Notification.Builder(this, channelId);
                   } else {
-                      b = new Notification.Builder(this);
+                      builder = new Notification.Builder(this);
                   }
-                  PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
-                  return b.setContentTitle("Listening فعال دی")
-                          .setContentText("جوړوونکی: لعل الرحمن روحانی منګل")
+
+                  PendingIntent pendingIntent = PendingIntent.getActivity(
+                          this,
+                          0,
+                          new Intent(this, MainActivity.class),
+                          PendingIntent.FLAG_IMMUTABLE
+                  );
+
+                  return builder
+                          .setContentTitle("Listening فعال دی")
+                          .setContentText("د موبایل مایک په ژوندۍ بڼه بلوتوت ته لېږل کېږي...")
                           .setSmallIcon(R.drawable.ic_mic)
-                          .setContentIntent(pi)
+                          .setContentIntent(pendingIntent)
                           .setOngoing(true)
                           .build();
               }
 
+              private void acquireWakeLock() {
+                  PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                  if (pm != null) {
+                      wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Listening::MicWakeLock");
+                      wakeLock.acquire(4 * 60 * 60 * 1000L);
+                  }
+              }
+
               @Override
               public void onDestroy() {
-                  if (isRecording) stopWavRecording(this);
                   isRunning = false;
-                  try { if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); } catch (Exception ignored) {}
+                  try {
+                      if (wakeLock != null && wakeLock.isHeld()) {
+                          wakeLock.release();
+                      }
+                  } catch (Exception ignored) {}
                   super.onDestroy();
               }
           }
@@ -1295,61 +584,40 @@ jobs:
           import android.media.AudioDeviceCallback;
           import android.media.AudioDeviceInfo;
           import android.media.AudioManager;
-          import android.media.MediaPlayer;
-          import android.net.Uri;
           import android.os.Build;
           import android.os.Bundle;
-          import android.os.Handler;
-          import android.os.Looper;
           import android.provider.Settings;
-          import android.view.Gravity;
-          import android.view.ViewGroup;
           import android.widget.Button;
-          import android.widget.LinearLayout;
           import android.widget.ProgressBar;
           import android.widget.SeekBar;
           import android.widget.Switch;
           import android.widget.TextView;
           import android.widget.Toast;
-          import java.io.File;
           import java.util.ArrayList;
-          import java.util.Arrays;
           import java.util.List;
-          import java.util.Locale;
 
           public class MainActivity extends Activity {
 
-              private TextView tvBtStatus, tvGainLabel, tvStatusInfo, tvRecTimer;
-              private Button btnBtSettings, btnToggle, btnRecord;
+              private TextView tvBtStatus;
+              private Button btnBtSettings;
+              private Button btnToggle;
+              private TextView tvGainLabel;
               private SeekBar seekGain;
               private Switch switchFilter;
               private ProgressBar progressLevel;
-              private LinearLayout recordingsContainer;
+              private TextView tvStatusInfo;
               private AudioManager audioManager;
 
-              private MediaPlayer mediaPlayer = null;
-              private String playingPath = null;
-              private boolean pendingRecordStart = false;
-
-              private final Handler timerHandler = new Handler(Looper.getMainLooper());
-              private final Runnable timerRunnable = new Runnable() {
-                  @Override
-                  public void run() {
-                      if (AudioService.isRecording) {
-                          long sec = (System.currentTimeMillis() - AudioService.recordStartMillis) / 1000L;
-                          tvRecTimer.setText(String.format(Locale.US, "🔴 ثبتېږي: %02d:%02d", sec / 60, sec % 60));
-                          tvRecTimer.setTextColor(Color.parseColor("#F87171"));
-                          timerHandler.postDelayed(this, 500);
-                      } else {
-                          tvRecTimer.setText("🎙️ غږ ثبتوونکی (Recorder) - 00:00");
-                          tvRecTimer.setTextColor(Color.parseColor("#F8FAFC"));
-                      }
-                  }
-              };
-
               private final AudioDeviceCallback deviceCallback = new AudioDeviceCallback() {
-                  @Override public void onAudioDevicesAdded(AudioDeviceInfo[] added) { updateAudioDeviceStatus(); }
-                  @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] removed) { updateAudioDeviceStatus(); }
+                  @Override
+                  public void onAudioDevicesAdded(AudioDeviceInfo[] addedDevices) {
+                      updateAudioDeviceStatus();
+                  }
+
+                  @Override
+                  public void onAudioDevicesRemoved(AudioDeviceInfo[] removedDevices) {
+                      updateAudioDeviceStatus();
+                  }
               };
 
               @Override
@@ -1358,6 +626,7 @@ jobs:
                   setContentView(R.layout.activity_main);
 
                   audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+
                   tvBtStatus = findViewById(R.id.tvBtStatus);
                   btnBtSettings = findViewById(R.id.btnBtSettings);
                   btnToggle = findViewById(R.id.btnToggle);
@@ -1366,166 +635,79 @@ jobs:
                   switchFilter = findViewById(R.id.switchFilter);
                   progressLevel = findViewById(R.id.progressLevel);
                   tvStatusInfo = findViewById(R.id.tvStatusInfo);
-                  tvRecTimer = findViewById(R.id.tvRecTimer);
-                  btnRecord = findViewById(R.id.btnRecord);
-                  recordingsContainer = findViewById(R.id.recordingsContainer);
 
-                  btnBtSettings.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
+                  btnBtSettings.setOnClickListener(v ->
+                          startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                  );
 
                   seekGain.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-                      @Override public void onProgressChanged(SeekBar s, int p, boolean f) {
-                          int boost = p + 1;
+                      @Override
+                      public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                          int boost = progress + 1;
                           AudioService.gainMultiplier = (float) boost;
                           tvGainLabel.setText("د لرې غږ پیاوړتیا (Boost): " + boost + "x");
                       }
-                      @Override public void onStartTrackingTouch(SeekBar s) {}
-                      @Override public void onStopTrackingTouch(SeekBar s) {}
+
+                      @Override
+                      public void onStartTrackingTouch(SeekBar seekBar) {}
+
+                      @Override
+                      public void onStopTrackingTouch(SeekBar seekBar) {}
                   });
 
-                  switchFilter.setOnCheckedChangeListener((b, isChecked) -> AudioService.clearVoiceFilter = isChecked);
+                  switchFilter.setOnCheckedChangeListener((buttonView, isChecked) ->
+                          AudioService.clearVoiceFilter = isChecked
+                  );
 
                   btnToggle.setOnClickListener(v -> {
                       if (AudioService.isRunning) {
                           stopListening();
                       } else {
-                          pendingRecordStart = false;
-                          if (hasRequiredPermissions()) startListening(); else requestRequiredPermissions();
-                      }
-                  });
-
-                  btnRecord.setOnClickListener(v -> {
-                      if (AudioService.isRecording) {
-                          stopRecordingFlow();
-                      } else {
-                          if (!hasRequiredPermissions()) {
-                              pendingRecordStart = true;
+                          if (hasRequiredPermissions()) {
+                              startListening();
+                          } else {
                               requestRequiredPermissions();
-                              return;
                           }
-                          if (!AudioService.isRunning) startListening();
-                          startRecordingFlow();
                       }
                   });
 
-                  AudioService.levelListener = level -> runOnUiThread(() -> progressLevel.setProgress(level));
-                  if (audioManager != null) audioManager.registerAudioDeviceCallback(deviceCallback, null);
+                  AudioService.levelListener = level -> runOnUiThread(() ->
+                          progressLevel.setProgress(level)
+                  );
+
+                  if (audioManager != null) {
+                      audioManager.registerAudioDeviceCallback(deviceCallback, null);
+                  }
                   updateAudioDeviceStatus();
                   syncUiState();
-                  loadRecordingsList();
-              }
-
-              private void startRecordingFlow() {
-                  if (AudioService.startWavRecording(this)) {
-                      syncUiState();
-                      timerHandler.post(timerRunnable);
-                      Toast.makeText(this, "🔴 ریکارډ پیل شو!", Toast.LENGTH_SHORT).show();
-                  }
-              }
-
-              private void stopRecordingFlow() {
-                  File saved = AudioService.stopWavRecording(this);
-                  timerHandler.removeCallbacks(timerRunnable);
-                  syncUiState();
-                  loadRecordingsList();
-                  if (saved != null) Toast.makeText(this, "✅ غږ خوندي شو!", Toast.LENGTH_LONG).show();
-              }
-
-              private void loadRecordingsList() {
-                  recordingsContainer.removeAllViews();
-                  File[] files = AudioService.getRecordingsDir(this).listFiles((d, n) -> n.endsWith(".wav"));
-                  if (files == null || files.length == 0) return;
-                  Arrays.sort(files, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
-
-                  float density = getResources().getDisplayMetrics().density;
-                  for (File file : files) {
-                      LinearLayout row = new LinearLayout(this);
-                      row.setOrientation(LinearLayout.HORIZONTAL);
-                      row.setGravity(Gravity.CENTER_VERTICAL);
-                      row.setBackgroundColor(Color.parseColor("#0F172A"));
-                      int pad = (int) (10 * density);
-                      row.setPadding(pad, pad, pad, pad);
-                      LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                      rlp.bottomMargin = (int) (8 * density);
-                      row.setLayoutParams(rlp);
-
-                      TextView tv = new TextView(this);
-                      tv.setText("🎵 " + file.getName() + "\n(" + Math.max(1, file.length() / 1024) + " KB)");
-                      tv.setTextColor(Color.parseColor("#E2E8F0"));
-                      tv.setTextSize(12.5f);
-                      tv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-                      int bw = (int) (48 * density), bh = (int) (42 * density);
-
-                      Button bPlay = new Button(this);
-                      bPlay.setText(file.getAbsolutePath().equals(playingPath) ? "⏹️" : "▶️");
-                      bPlay.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#22C55E")));
-                      bPlay.setLayoutParams(new LinearLayout.LayoutParams(bw, bh));
-                      bPlay.setOnClickListener(v -> togglePlay(file));
-
-                      Button bShare = new Button(this);
-                      bShare.setText("📤");
-                      bShare.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#0284C7")));
-                      bShare.setLayoutParams(new LinearLayout.LayoutParams(bw, bh));
-                      bShare.setOnClickListener(v -> {
-                          try {
-                              Uri uri = Uri.parse("content://com.listening.app.provider/" + Uri.encode(file.getName()));
-                              Intent s = new Intent(Intent.ACTION_SEND);
-                              s.setType("audio/wav");
-                              s.putExtra(Intent.EXTRA_STREAM, uri);
-                              s.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                              startActivity(Intent.createChooser(s, "غږ شریک کړئ"));
-                          } catch (Exception ignored) {}
-                      });
-
-                      Button bDel = new Button(this);
-                      bDel.setText("🗑️");
-                      bDel.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#991B1B")));
-                      bDel.setLayoutParams(new LinearLayout.LayoutParams(bw, bh));
-                      bDel.setOnClickListener(v -> { stopPlayer(); file.delete(); loadRecordingsList(); });
-
-                      row.addView(tv); row.addView(bPlay); row.addView(bShare); row.addView(bDel);
-                      recordingsContainer.addView(row);
-                  }
-              }
-
-              private void togglePlay(File file) {
-                  if (file.getAbsolutePath().equals(playingPath)) { stopPlayer(); loadRecordingsList(); return; }
-                  stopPlayer();
-                  try {
-                      mediaPlayer = new MediaPlayer();
-                      mediaPlayer.setDataSource(file.getAbsolutePath());
-                      mediaPlayer.prepare();
-                      mediaPlayer.start();
-                      playingPath = file.getAbsolutePath();
-                      mediaPlayer.setOnCompletionListener(mp -> { stopPlayer(); loadRecordingsList(); });
-                      loadRecordingsList();
-                  } catch (Exception ignored) {}
-              }
-
-              private void stopPlayer() {
-                  playingPath = null;
-                  if (mediaPlayer != null) {
-                      try { mediaPlayer.stop(); } catch (Exception ignored) {}
-                      try { mediaPlayer.release(); } catch (Exception ignored) {}
-                      mediaPlayer = null;
-                  }
               }
 
               private void updateAudioDeviceStatus() {
                   if (audioManager == null) return;
-                  AudioDeviceInfo found = null;
-                  for (AudioDeviceInfo d : audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
-                      int t = d.getType();
-                      if (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
-                          t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
-                          (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && t == AudioDeviceInfo.TYPE_USB_HEADSET) ||
-                          (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (t == AudioDeviceInfo.TYPE_BLE_HEADSET || t == AudioDeviceInfo.TYPE_BLE_SPEAKER))) {
-                          found = d; break;
+                  AudioDeviceInfo[] outputs = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
+                  AudioDeviceInfo connectedDevice = null;
+
+                  for (AudioDeviceInfo dev : outputs) {
+                      int type = dev.getType();
+                      boolean isBtOrHeadset =
+                              type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                              type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                              type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                              type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                              type == AudioDeviceInfo.TYPE_USB_HEADSET ||
+                              (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                                      (type == AudioDeviceInfo.TYPE_BLE_HEADSET ||
+                                       type == AudioDeviceInfo.TYPE_BLE_SPEAKER));
+                      if (isBtOrHeadset) {
+                          connectedDevice = dev;
+                          break;
                       }
                   }
-                  if (found != null) {
-                      CharSequence p = found.getProductName();
-                      tvBtStatus.setText("✅ وصل دی: " + ((p != null && p.length() > 0) ? p : "Headset"));
+
+                  if (connectedDevice != null) {
+                      CharSequence pName = connectedDevice.getProductName();
+                      String name = (pName != null && pName.length() > 0) ? pName.toString() : "Bluetooth/Headset";
+                      tvBtStatus.setText("✅ وصل دی: " + name);
                       tvBtStatus.setTextColor(Color.parseColor("#4ADE80"));
                   } else {
                       tvBtStatus.setText("⚠️ بلوتوت یا هیډفون وصل نه دی");
@@ -1534,14 +716,18 @@ jobs:
               }
 
               private void startListening() {
-                  Intent i = new Intent(this, AudioService.class);
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(i); else startService(i);
+                  Intent intent = new Intent(this, AudioService.class);
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      startForegroundService(intent);
+                  } else {
+                      startService(intent);
+                  }
                   btnToggle.setText("اورېدل ودروئ (STOP)");
                   btnToggle.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#EF4444")));
+                  tvStatusInfo.setText("ژوندۍ اورېدنه فعاله ده! تاسو کولی شئ سکرین هم قفل کړئ.");
               }
 
               private void stopListening() {
-                  if (AudioService.isRecording) stopRecordingFlow();
                   AudioService.isRunning = false;
                   stopService(new Intent(this, AudioService.class));
                   progressLevel.setProgress(0);
@@ -1549,31 +735,45 @@ jobs:
               }
 
               private void syncUiState() {
-                  btnToggle.setText(AudioService.isRunning ? "اورېدل ودروئ (STOP)" : "اورېدل پیل کړئ (START)");
-                  btnToggle.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor(AudioService.isRunning ? "#EF4444" : "#22C55E")));
-                  btnRecord.setText(AudioService.isRecording ? "⏹️ ریکارډ ودروئ او خوندي کړئ" : "🔴 ریکارډ پیل کړئ (REC)");
-                  btnRecord.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor(AudioService.isRecording ? "#DC2626" : "#EA580C")));
+                  if (AudioService.isRunning) {
+                      btnToggle.setText("اورېدل ودروئ (STOP)");
+                      btnToggle.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#EF4444")));
+                      tvStatusInfo.setText("ژوندۍ اورېدنه فعاله ده!");
+                  } else {
+                      btnToggle.setText("اورېدل پیل کړئ (START)");
+                      btnToggle.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#22C55E")));
+                      tvStatusInfo.setText("جوړوونکی:  لعل الرحمن روحانی منګل");
+                  }
               }
 
               private boolean hasRequiredPermissions() {
-                  boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-                  boolean bt = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED;
+                  boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                          == PackageManager.PERMISSION_GRANTED;
+                  boolean bt = true;
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                      bt = checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)
+                              == PackageManager.PERMISSION_GRANTED;
+                  }
                   return mic && bt;
               }
 
               private void requestRequiredPermissions() {
-                  List<String> l = new ArrayList<>();
-                  l.add(Manifest.permission.RECORD_AUDIO);
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) l.add(Manifest.permission.BLUETOOTH_CONNECT);
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) l.add(Manifest.permission.POST_NOTIFICATIONS);
-                  requestPermissions(l.toArray(new String[0]), 200);
+                  List<String> list = new ArrayList<>();
+                  list.add(Manifest.permission.RECORD_AUDIO);
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                      list.add(Manifest.permission.BLUETOOTH_CONNECT);
+                  }
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                      list.add(Manifest.permission.POST_NOTIFICATIONS);
+                  }
+                  requestPermissions(list.toArray(new String[0]), 200);
               }
 
               @Override
-              public void onRequestPermissionsResult(int rc, String[] p, int[] gr) {
-                  if (rc == 200 && hasRequiredPermissions()) {
+              public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+                  super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+                  if (requestCode == 200 && hasRequiredPermissions()) {
                       startListening();
-                      if (pendingRecordStart) { pendingRecordStart = false; startRecordingFlow(); }
                   } else {
                       Toast.makeText(this, "د مایک او بلوتوت اجازه اړینه ده!", Toast.LENGTH_LONG).show();
                   }
@@ -1581,28 +781,22 @@ jobs:
 
               @Override
               protected void onDestroy() {
-                  timerHandler.removeCallbacks(timerRunnable);
-                  stopPlayer();
                   AudioService.levelListener = null;
-                  if (audioManager != null) audioManager.unregisterAudioDeviceCallback(deviceCallback);
+                  if (audioManager != null) {
+                      audioManager.unregisterAudioDeviceCallback(deviceCallback);
+                  }
                   super.onDestroy();
               }
           }
           EOF
 
-          sed -i '1s/^[[:space:]]*//' app/src/main/AndroidManifest.xml app/src/main/res/values/strings.xml app/src/main/res/drawable/ic_mic.xml app/src/main/res/layout/activity_main.xml index.html
+          sed -i '1s/^[[:space:]]*//' app/src/main/AndroidManifest.xml app/src/main/res/values/strings.xml app/src/main/res/drawable/ic_mic.xml app/src/main/res/layout/activity_main.xml
 
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -m "Complete Listening v6 with Recorder and Creator Credit" || true
+          git commit -m "Setup clean Listening Android project v2" || true
           git push || true
-
-          curl -s -X POST \
-            -H "Accept: application/vnd.github+json" \
-            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
-            https://api.github.com/repos/${{ github.repository }}/pages \
-            -d '{"source":{"branch":"main","path":"/"}}' || true
           fi
 
       - name: Create Complete Project ZIP
@@ -1629,7 +823,7 @@ jobs:
           gradle-version: '8.5'
 
       - name: Build Listening APK
-        run: gradle assembleDebug
+        run: gradle assembleDebug --stacktrace
 
       - name: Upload Ready APK
         uses: actions/upload-artifact@v4
