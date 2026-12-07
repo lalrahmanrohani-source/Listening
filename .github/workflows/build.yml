@@ -1,0 +1,798 @@
+name: Auto Setup Project & Build APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Auto-Generate All Project Files
+        run: |
+          if [ ! -f "settings.gradle" ]; then
+          mkdir -p app/src/main/java/com/listening/app
+          mkdir -p app/src/main/res/layout
+          mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/res/drawable
+
+          cat << 'EOF' > settings.gradle
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "Listening"
+          include ':app'
+          EOF
+
+          cat << 'EOF' > build.gradle
+          plugins {
+              id 'com.android.application' version '8.2.2' apply false
+              id 'org.jetbrains.kotlin.android' version '1.9.22' apply false
+          }
+          EOF
+
+          cat << 'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          android.nonTransitiveRClass=true
+          EOF
+
+          cat << 'EOF' > .gitignore
+          *.iml
+          .gradle
+          /local.properties
+          /.idea
+          .DS_Store
+          /build
+          /captures
+          .externalNativeBuild
+          .cxx
+          EOF
+
+          cat << 'EOF' > app/build.gradle
+          plugins {
+              id 'com.android.application'
+              id 'org.jetbrains.kotlin.android'
+          }
+
+          android {
+              namespace 'com.listening.app'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId "com.listening.app"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+              }
+
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = '17'
+              }
+          }
+
+          dependencies {
+              implementation 'androidx.core:core-ktx:1.12.0'
+              implementation 'androidx.appcompat:appcompat:1.6.1'
+              implementation 'com.google.android.material:material:1.11.0'
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <uses-permission android:name="android.permission.BLUETOOTH" />
+              <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+              <application
+                  android:allowBackup="true"
+                  android:icon="@drawable/ic_mic"
+                  android:label="@string/app_name"
+                  android:supportsRtl="true"
+                  android:theme="@style/Theme.AppCompat.NoActionBar">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+                  <service
+                      android:name=".AudioService"
+                      android:exported="false"
+                      android:foregroundServiceType="microphone" />
+              </application>
+
+          </manifest>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/values/strings.xml
+          <resources>
+              <string name="app_name">Listening</string>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_mic.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#38BDF8"
+                  android:pathData="M12,14c1.66,0 3,-1.34 3,-3V5c0,-1.66 -1.34,-3 -3,-3S9,3.34 9,5v6C9,12.66 10.34,14 12,14zM17.3,11c0,3 -2.54,5.1 -5.3,5.1S6.7,14 6.7,11H5c0,3.41 2.72,6.23 6,6.72V21h2v-3.28c3.28,-0.49 6,-3.31 6,-6.72H17.3z"/>
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="#0F172A"
+              android:fillViewport="true">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="vertical"
+                  android:padding="24dp"
+                  android:gravity="center_horizontal">
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="Listening"
+                      android:textSize="32sp"
+                      android:textStyle="bold"
+                      android:textColor="#38BDF8"
+                      android:layout_marginTop="12dp" />
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="د موبایل مایک په ژوندۍ بڼه بلوتوت او هیډفون ته"
+                      android:textSize="14sp"
+                      android:textColor="#94A3B8"
+                      android:layout_marginBottom="24dp" />
+
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:orientation="vertical"
+                      android:background="#1E293B"
+                      android:padding="18dp"
+                      android:layout_marginBottom="20dp">
+
+                      <TextView
+                          android:id="@+id/tvBtStatus"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:text="بلوتوت کتل کېږي..."
+                          android:textSize="16sp"
+                          android:textStyle="bold"
+                          android:textColor="#F8FAFC"
+                          android:gravity="center"
+                          android:layout_marginBottom="12dp" />
+
+                      <Button
+                          android:id="@+id/btnBtSettings"
+                          android:layout_width="match_parent"
+                          android:layout_height="48dp"
+                          android:text="بلوتوت وصل کړئ (Bluetooth)"
+                          android:backgroundTint="#334155"
+                          android:textColor="#FFFFFF" />
+                  </LinearLayout>
+
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:orientation="vertical"
+                      android:background="#1E293B"
+                      android:padding="18dp"
+                      android:layout_marginBottom="20dp">
+
+                      <TextView
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:text="ژوندی غږ کشف (Live Audio Signal)"
+                          android:textColor="#CBD5E1"
+                          android:textSize="14sp"
+                          android:layout_marginBottom="8dp" />
+
+                      <ProgressBar
+                          android:id="@+id/progressLevel"
+                          style="?android:attr/progressBarStyleHorizontal"
+                          android:layout_width="match_parent"
+                          android:layout_height="14dp"
+                          android:max="100"
+                          android:progress="0"
+                          android:progressTint="#22C55E" />
+                  </LinearLayout>
+
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:orientation="vertical"
+                      android:background="#1E293B"
+                      android:padding="18dp"
+                      android:layout_marginBottom="24dp">
+
+                      <TextView
+                          android:id="@+id/tvGainLabel"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:text="د لرې غږ پیاوړتیا (Boost): 6x"
+                          android:textColor="#38BDF8"
+                          android:textSize="16sp"
+                          android:textStyle="bold"
+                          android:layout_marginBottom="10dp" />
+
+                      <SeekBar
+                          android:id="@+id/seekGain"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:max="19"
+                          android:progress="5"
+                          android:layout_marginBottom="18dp" />
+
+                      <androidx.appcompat.widget.SwitchCompat
+                          android:id="@+id/switchFilter"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:checked="true"
+                          android:text="صفا غږ او شور لرې کول (Clear Voice)"
+                          android:textColor="#F8FAFC"
+                          android:textSize="15sp" />
+                  </LinearLayout>
+
+                  <Button
+                      android:id="@+id/btnToggle"
+                      android:layout_width="match_parent"
+                      android:layout_height="64dp"
+                      android:text="اورېدل پیل کړئ (START)"
+                      android:textSize="18sp"
+                      android:textStyle="bold"
+                      android:backgroundTint="#22C55E"
+                      android:textColor="#FFFFFF" />
+
+                  <TextView
+                      android:id="@+id/tvStatusInfo"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:text="لومړی بلوتوت یا هیډفون وصل کړئ او بیا پیل کېکاږئ."
+                      android:textColor="#94A3B8"
+                      android:textSize="13sp"
+                      android:gravity="center"
+                      android:layout_marginTop="16dp" />
+
+              </LinearLayout>
+          </ScrollView>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/listening/app/AudioService.kt
+          package com.listening.app
+
+          import android.app.Notification
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
+          import android.app.PendingIntent
+          import android.app.Service
+          import android.content.Context
+          import android.content.Intent
+          import android.content.pm.ServiceInfo
+          import android.media.AudioAttributes
+          import android.media.AudioDeviceInfo
+          import android.media.AudioFormat
+          import android.media.AudioManager
+          import android.media.AudioRecord
+          import android.media.AudioTrack
+          import android.media.MediaRecorder
+          import android.media.audiofx.AcousticEchoCanceler
+          import android.media.audiofx.NoiseSuppressor
+          import android.os.Build
+          import android.os.IBinder
+          import android.os.PowerManager
+          import androidx.core.app.NotificationCompat
+          import kotlin.math.abs
+
+          class AudioService : Service() {
+
+              companion object {
+                  @Volatile var isRunning = false
+                  @Volatile var gainMultiplier = 6.0f
+                  @Volatile var clearVoiceFilter = true
+                  var onLevelUpdate: ((Int) -> Unit)? = null
+              }
+
+              private var wakeLock: PowerManager.WakeLock? = null
+              private var audioThread: Thread? = null
+
+              override fun onBind(intent: Intent?): IBinder? = null
+
+              override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+                  val notification = createNotification()
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                      startForeground(101, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+                  } else {
+                      startForeground(101, notification)
+                  }
+
+                  acquireWakeLock()
+
+                  if (!isRunning) {
+                      isRunning = true
+                      startAudioStream()
+                  }
+
+                  return START_STICKY
+              }
+
+              @Suppress("MissingPermission")
+              private fun startAudioStream() {
+                  audioThread = Thread {
+                      val sampleRate = 44100
+                      val recBufSize = AudioRecord.getMinBufferSize(
+                          sampleRate,
+                          AudioFormat.CHANNEL_IN_MONO,
+                          AudioFormat.ENCODING_PCM_16BIT
+                      )
+                      val trackBufSize = AudioTrack.getMinBufferSize(
+                          sampleRate,
+                          AudioFormat.CHANNEL_OUT_MONO,
+                          AudioFormat.ENCODING_PCM_16BIT
+                      )
+                      val bufferSize = maxOf(recBufSize, trackBufSize, 2048)
+
+                      var audioRecord: AudioRecord? = null
+                      var audioTrack: AudioTrack? = null
+                      var noiseSuppressor: NoiseSuppressor? = null
+                      var echoCanceler: AcousticEchoCanceler? = null
+
+                      try {
+                          val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                          audioManager.mode = AudioManager.MODE_NORMAL
+
+                          audioRecord = AudioRecord(
+                              MediaRecorder.AudioSource.MIC,
+                              sampleRate,
+                              AudioFormat.CHANNEL_IN_MONO,
+                              AudioFormat.ENCODING_PCM_16BIT,
+                              bufferSize
+                          )
+
+                          val builtInMic = audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)
+                              .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_MIC }
+                          if (builtInMic != null) {
+                              audioRecord.setPreferredDevice(builtInMic)
+                          }
+
+                          try {
+                              if (NoiseSuppressor.isAvailable()) {
+                                  noiseSuppressor = NoiseSuppressor.create(audioRecord.audioSessionId)
+                                  noiseSuppressor?.enabled = true
+                              }
+                              if (AcousticEchoCanceler.isAvailable()) {
+                                  echoCanceler = AcousticEchoCanceler.create(audioRecord.audioSessionId)
+                                  echoCanceler?.enabled = true
+                              }
+                          } catch (_: Exception) {}
+
+                          val trackBuilder = AudioTrack.Builder()
+                              .setAudioAttributes(
+                                  AudioAttributes.Builder()
+                                      .setUsage(AudioAttributes.USAGE_MEDIA)
+                                      .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                                      .build()
+                              )
+                              .setAudioFormat(
+                                  AudioFormat.Builder()
+                                      .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                                      .setSampleRate(sampleRate)
+                                      .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                                      .build()
+                              )
+                              .setBufferSizeInBytes(bufferSize)
+                              .setTransferMode(AudioTrack.MODE_STREAM)
+
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                              trackBuilder.setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+                          }
+
+                          audioTrack = trackBuilder.build()
+
+                          audioRecord.startRecording()
+                          audioTrack.play()
+
+                          val buffer = ShortArray(bufferSize / 2)
+                          var hpPrevIn = 0f
+                          var hpPrevOut = 0f
+                          var lpPrevOut = 0f
+                          val hpAlpha = 0.985f
+                          val lpAlpha = 0.65f
+
+                          while (isRunning) {
+                              val readCount = audioRecord.read(buffer, 0, buffer.size)
+                              if (readCount > 0) {
+                                  var maxPeak = 0
+                                  val gain = gainMultiplier
+                                  val filterOn = clearVoiceFilter
+
+                                  for (i in 0 until readCount) {
+                                      var sample = buffer[i].toFloat()
+
+                                      if (filterOn) {
+                                          val hpOut = hpAlpha * (hpPrevOut + sample - hpPrevIn)
+                                          hpPrevIn = sample
+                                          hpPrevOut = hpOut
+
+                                          val lpOut = lpPrevOut + lpAlpha * (hpOut - lpPrevOut)
+                                          lpPrevOut = lpOut
+                                          sample = lpOut
+                                      }
+
+                                      var boosted = sample * gain
+
+                                      if (boosted > 22000f) {
+                                          boosted = 22000f + (boosted - 22000f) * 0.18f
+                                      } else if (boosted < -22000f) {
+                                          boosted = -22000f + (boosted + 22000f) * 0.18f
+                                      }
+
+                                      val pcmOut = boosted.toInt().coerceIn(-32768, 32767).toShort()
+                                      buffer[i] = pcmOut
+
+                                      val absVal = abs(pcmOut.toInt())
+                                      if (absVal > maxPeak) maxPeak = absVal
+                                  }
+
+                                  audioTrack.write(buffer, 0, readCount)
+                                  val level = ((maxPeak / 32767f) * 100).toInt().coerceIn(0, 100)
+                                  onLevelUpdate?.invoke(level)
+                              }
+                          }
+                      } catch (_: Exception) {
+                          isRunning = false
+                      } finally {
+                          try { noiseSuppressor?.release() } catch (_: Exception) {}
+                          try { echoCanceler?.release() } catch (_: Exception) {}
+                          try {
+                              audioRecord?.stop()
+                              audioRecord?.release()
+                          } catch (_: Exception) {}
+                          try {
+                              audioTrack?.stop()
+                              audioTrack?.release()
+                          } catch (_: Exception) {}
+                      }
+                  }
+                  audioThread?.priority = Thread.MAX_PRIORITY
+                  audioThread?.start()
+              }
+
+              private fun createNotification(): Notification {
+                  val channelId = "listening_live_channel"
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      val channel = NotificationChannel(
+                          channelId,
+                          "Listening Live Audio",
+                          NotificationManager.IMPORTANCE_LOW
+                      )
+                      val nm = getSystemService(NotificationManager::class.java)
+                      nm.createNotificationChannel(channel)
+                  }
+
+                  val pendingIntent = PendingIntent.getActivity(
+                      this,
+                      0,
+                      Intent(this, MainActivity::class.java),
+                      PendingIntent.FLAG_IMMUTABLE
+                  )
+
+                  return NotificationCompat.Builder(this, channelId)
+                      .setContentTitle("Listening فعال دی")
+                      .setContentText("د موبایل مایک په ژوندۍ بڼه بلوتوت ته لېږل کېږي...")
+                      .setSmallIcon(R.drawable.ic_mic)
+                      .setContentIntent(pendingIntent)
+                      .setOngoing(true)
+                      .build()
+              }
+
+              private fun acquireWakeLock() {
+                  val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                  wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Listening::MicWakeLock")
+                  wakeLock?.acquire(4 * 60 * 60 * 1000L)
+              }
+
+              override fun onDestroy() {
+                  isRunning = false
+                  try {
+                      if (wakeLock?.isHeld == true) {
+                          wakeLock?.release()
+                      }
+                  } catch (_: Exception) {}
+                  super.onDestroy()
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/listening/app/MainActivity.kt
+          package com.listening.app
+
+          import android.Manifest
+          import android.content.Context
+          import android.content.Intent
+          import android.content.pm.PackageManager
+          import android.content.res.ColorStateList
+          import android.graphics.Color
+          import android.media.AudioDeviceCallback
+          import android.media.AudioDeviceInfo
+          import android.media.AudioManager
+          import android.os.Build
+          import android.os.Bundle
+          import android.provider.Settings
+          import android.widget.Button
+          import android.widget.ProgressBar
+          import android.widget.SeekBar
+          import android.widget.TextView
+          import android.widget.Toast
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.appcompat.widget.SwitchCompat
+          import androidx.core.app.ActivityCompat
+          import androidx.core.content.ContextCompat
+
+          class MainActivity : AppCompatActivity() {
+
+              private lateinit var tvBtStatus: TextView
+              private lateinit var btnBtSettings: Button
+              private lateinit var btnToggle: Button
+              private lateinit var tvGainLabel: TextView
+              private lateinit var seekGain: SeekBar
+              private lateinit var switchFilter: SwitchCompat
+              private lateinit var progressLevel: ProgressBar
+              private lateinit var tvStatusInfo: TextView
+              private lateinit var audioManager: AudioManager
+
+              private val deviceCallback = object : AudioDeviceCallback() {
+                  override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
+                      updateAudioDeviceStatus()
+                  }
+
+                  override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
+                      updateAudioDeviceStatus()
+                  }
+              }
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_main)
+
+                  audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+
+                  tvBtStatus = findViewById(R.id.tvBtStatus)
+                  btnBtSettings = findViewById(R.id.btnBtSettings)
+                  btnToggle = findViewById(R.id.btnToggle)
+                  tvGainLabel = findViewById(R.id.tvGainLabel)
+                  seekGain = findViewById(R.id.seekGain)
+                  switchFilter = findViewById(R.id.switchFilter)
+                  progressLevel = findViewById(R.id.progressLevel)
+                  tvStatusInfo = findViewById(R.id.tvStatusInfo)
+
+                  btnBtSettings.setOnClickListener {
+                      startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                  }
+
+                  seekGain.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                      override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                          val boost = progress + 1
+                          AudioService.gainMultiplier = boost.toFloat()
+                          tvGainLabel.text = "د لرې غږ پیاوړتیا (Boost): " + boost + "x"
+                      }
+                      override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                      override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+                  })
+
+                  switchFilter.setOnCheckedChangeListener { _, isChecked ->
+                      AudioService.clearVoiceFilter = isChecked
+                  }
+
+                  btnToggle.setOnClickListener {
+                      if (AudioService.isRunning) {
+                          stopListening()
+                      } else {
+                          if (hasRequiredPermissions()) {
+                              startListening()
+                          } else {
+                              requestRequiredPermissions()
+                          }
+                      }
+                  }
+
+                  AudioService.onLevelUpdate = { level ->
+                      runOnUiThread {
+                          progressLevel.progress = level
+                      }
+                  }
+
+                  audioManager.registerAudioDeviceCallback(deviceCallback, null)
+                  updateAudioDeviceStatus()
+                  syncUiState()
+              }
+
+              private fun updateAudioDeviceStatus() {
+                  val outputs = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+                  val connectedDevice = outputs.firstOrNull {
+                      it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                      it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                      it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                      it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                      it.type == AudioDeviceInfo.TYPE_USB_HEADSET ||
+                      (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                          (it.type == AudioDeviceInfo.TYPE_BLE_HEADSET || it.type == AudioDeviceInfo.TYPE_BLE_SPEAKER))
+                  }
+
+                  if (connectedDevice != null) {
+                      val name = connectedDevice.productName?.toString() ?: "Headset"
+                      tvBtStatus.text = "✅ وصل دی: " + name
+                      tvBtStatus.setTextColor(Color.parseColor("#4ADE80"))
+                  } else {
+                      tvBtStatus.text = "⚠️ بلوتوت یا هیډفون وصل نه دی"
+                      tvBtStatus.setTextColor(Color.parseColor("#FBBF24"))
+                  }
+              }
+
+              private fun startListening() {
+                  val intent = Intent(this, AudioService::class.java)
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      startForegroundService(intent)
+                  } else {
+                      startService(intent)
+                  }
+                  btnToggle.text = "اورېدل ودروئ (STOP)"
+                  btnToggle.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#EF4444"))
+                  tvStatusInfo.text = "ژوندۍ اورېدنه فعاله ده! تاسو کولی شئ سکرین هم قفل کړئ."
+              }
+
+              private fun stopListening() {
+                  AudioService.isRunning = false
+                  stopService(Intent(this, AudioService::class.java))
+                  progressLevel.progress = 0
+                  syncUiState()
+              }
+
+              private fun syncUiState() {
+                  if (AudioService.isRunning) {
+                      btnToggle.text = "اورېدل ودروئ (STOP)"
+                      btnToggle.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#EF4444"))
+                      tvStatusInfo.text = "ژوندۍ اورېدنه فعاله ده!"
+                  } else {
+                      btnToggle.text = "اورېدل پیل کړئ (START)"
+                      btnToggle.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#22C55E"))
+                      tvStatusInfo.text = "لومړی بلوتوت یا هیډفون وصل کړئ او بیا پیل کېکاږئ."
+                  }
+              }
+
+              private fun hasRequiredPermissions(): Boolean {
+                  val micGranted = ContextCompat.checkSelfPermission(
+                      this, Manifest.permission.RECORD_AUDIO
+                  ) == PackageManager.PERMISSION_GRANTED
+
+                  val btGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                      ContextCompat.checkSelfPermission(
+                          this, Manifest.permission.BLUETOOTH_CONNECT
+                      ) == PackageManager.PERMISSION_GRANTED
+                  } else true
+
+                  return micGranted && btGranted
+              }
+
+              private fun requestRequiredPermissions() {
+                  val list = mutableListOf(Manifest.permission.RECORD_AUDIO)
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                      list.add(Manifest.permission.BLUETOOTH_CONNECT)
+                  }
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                      list.add(Manifest.permission.POST_NOTIFICATIONS)
+                  }
+                  ActivityCompat.requestPermissions(this, list.toTypedArray(), 200)
+              }
+
+              override fun onRequestPermissionsResult(
+                  requestCode: Int,
+                  permissions: Array<out String>,
+                  grantResults: IntArray
+              ) {
+                  super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+                  if (requestCode == 200 && hasRequiredPermissions()) {
+                      startListening()
+                  } else {
+                      Toast.makeText(this, "د مایک او بلوتوت اجازه اړینه ده!", Toast.LENGTH_LONG).show()
+                  }
+              }
+
+              override fun onDestroy() {
+                  AudioService.onLevelUpdate = null
+                  audioManager.unregisterAudioDeviceCallback(deviceCallback)
+                  super.onDestroy()
+              }
+          }
+          EOF
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -m "Auto-generate complete Listening Android project" || true
+          git push || true
+          fi
+
+      - name: Create Complete Project ZIP
+        run: zip -r Listening-Project.zip . -x "*.git*" "Listening-Project.zip"
+
+      - name: Upload Complete ZIP Folder
+        uses: actions/upload-artifact@v4
+        with:
+          name: Listening-Complete-ZIP
+          path: Listening-Project.zip
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.5'
+
+      - name: Build Listening APK
+        run: gradle assembleDebug
+
+      - name: Upload Ready APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Listening-App-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
