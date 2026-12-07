@@ -109,7 +109,7 @@
                 android:progress="5"
                 android:layout_marginBottom="18dp" />
 
-            <androidx.appcompat.widget.SwitchCompat
+            <Switch
                 android:id="@+id/switchFilter"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
