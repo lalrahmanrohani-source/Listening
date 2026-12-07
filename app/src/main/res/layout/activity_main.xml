@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0F172A"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:gravity="center_horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Listening"
+            android:textSize="32sp"
+            android:textStyle="bold"
+            android:textColor="#38BDF8"
+            android:layout_marginTop="12dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="د موبایل مایک په ژوندۍ بڼه بلوتوت او هیډفون ته"
+            android:textSize="14sp"
+            android:textColor="#94A3B8"
+            android:layout_marginBottom="24dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#1E293B"
+            android:padding="18dp"
+            android:layout_marginBottom="20dp">
+
+            <TextView
+                android:id="@+id/tvBtStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="بلوتوت کتل کېږي..."
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="#F8FAFC"
+                android:gravity="center"
+                android:layout_marginBottom="12dp" />
+
+            <Button
+                android:id="@+id/btnBtSettings"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="بلوتوت وصل کړئ (Bluetooth)"
+                android:backgroundTint="#334155"
+                android:textColor="#FFFFFF" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#1E293B"
+            android:padding="18dp"
+            android:layout_marginBottom="20dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="ژوندی غږ کشف (Live Audio Signal)"
+                android:textColor="#CBD5E1"
+                android:textSize="14sp"
+                android:layout_marginBottom="8dp" />
+
+            <ProgressBar
+                android:id="@+id/progressLevel"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="14dp"
+                android:max="100"
+                android:progress="0"
+                android:progressTint="#22C55E" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#1E293B"
+            android:padding="18dp"
+            android:layout_marginBottom="24dp">
+
+            <TextView
+                android:id="@+id/tvGainLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="د لرې غږ پیاوړتیا (Boost): 6x"
+                android:textColor="#38BDF8"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="10dp" />
+
+            <SeekBar
+                android:id="@+id/seekGain"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="19"
+                android:progress="5"
+                android:layout_marginBottom="18dp" />
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/switchFilter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:text="صفا غږ او شور لرې کول (Clear Voice)"
+                android:textColor="#F8FAFC"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnToggle"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:text="اورېدل پیل کړئ (START)"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:backgroundTint="#22C55E"
+            android:textColor="#FFFFFF" />
+
+        <TextView
+            android:id="@+id/tvStatusInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="لومړی بلوتوت یا هیډفون وصل کړئ او بیا پیل کېکاږئ."
+            android:textColor="#94A3B8"
+            android:textSize="13sp"
+            android:gravity="center"
+            android:layout_marginTop="16dp" />
+
+    </LinearLayout>
+</ScrollView>
