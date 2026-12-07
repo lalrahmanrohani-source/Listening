@@ -295,7 +295,7 @@ jobs:
                       android:id="@+id/tvStatusInfo"
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:text="لومړی بلوتوت یا هیډفون وصل کړئ او بیا پیل کېکاږئ."
+                      android:text="جوړوونکی:  لعل الرحمن روحانی منګل"
                       android:textColor="#94A3B8"
                       android:textSize="13sp"
                       android:gravity="center"
@@ -742,7 +742,7 @@ jobs:
                   } else {
                       btnToggle.setText("اورېدل پیل کړئ (START)");
                       btnToggle.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#22C55E")));
-                      tvStatusInfo.setText("لومړی بلوتوت یا هیډفون وصل کړئ او بیا پیل کېکاږئ.");
+                      tvStatusInfo.setText("جوړوونکی:  لعل الرحمن روحانی منګل");
                   }
               }
 
