@@ -186,7 +186,7 @@ jobs:
                   <TextView
                       android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
-                      android:text="د موبایل مایک په ژوندۍ بڼه بلوتوت او هیډفون ته"
+                      android:text="جوړوونکی:  لعل الرحمن روحانی"
                       android:textSize="14sp"
                       android:textColor="#94A3B8"
                       android:layout_marginBottom="24dp" />
