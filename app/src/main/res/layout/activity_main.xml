@@ -1,4 +1,3 @@
-
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -25,7 +24,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="د موبایل مایک څخه بلوتوت او هیډفون ته ژوندی اورېدل"
+            android:text="لعل الر حمن"
             android:textSize="14sp"
             android:textColor="#94A3B8"
             android:layout_marginBottom="24dp" />
@@ -135,8 +134,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="لومړی بلوتوت یا هیډفون وصل کړئ او بیا پیل کېکاږئ.
-جوړوونکی: لعل الرحمن روحاني
-ډالۍ زما ګران زوی عبدالرحمن جان ته"
+            جوړوونکی:  لعل الرحمن روحانی منګل"
             android:textColor="#94A3B8"
             android:textSize="13sp"
             android:gravity="center"
